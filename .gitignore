@@ -1,0 +1,41 @@
+# Dependências
+node_modules
+.pnpm-store
+
+# Build
+dist
+dist-ssr
+*.local
+
+# Binário do SQLite copiado pelo prebuild (gerado a partir de node_modules/sql.js)
+public/sql-wasm.wasm
+
+# Capturas de tela do teste de fumaça
+shots
+
+# Variáveis de ambiente (nunca versionar segredos)
+.env
+.env*
+!.env.example
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editores e sistema
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Vercel
+.vercel
