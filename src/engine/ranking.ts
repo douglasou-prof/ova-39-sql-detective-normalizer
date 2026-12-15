@@ -26,11 +26,12 @@ function paraBase64(texto: string): string {
   const bytes = new TextEncoder().encode(texto)
   let binario = ''
   for (const byte of bytes) binario += String.fromCharCode(byte)
-  return btoa(binario).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  // O hífen separa as partes do código, então o base64 usa ponto no lugar de "+".
+  return btoa(binario).replace(/\+/g, '.').replace(/\//g, '_').replace(/=+$/, '')
 }
 
 function deBase64(texto: string): string {
-  const normalizado = texto.replace(/-/g, '+').replace(/_/g, '/')
+  const normalizado = texto.replace(/[.-]/g, '+').replace(/_/g, '/')
   const binario = atob(normalizado)
   const bytes = Uint8Array.from(binario, (c) => c.charCodeAt(0))
   return new TextDecoder().decode(bytes)
@@ -68,10 +69,15 @@ export function codificarFicha(progresso: Progresso): string {
 export function decodificarFicha(codigo: string): { ok: true; ficha: Ficha } | { ok: false; erro: string } {
   const texto = codigo.trim().replace(/\s+/g, '')
   const partes = texto.split('-')
-  if (partes.length !== 3 || partes[0] !== PREFIXO) {
+  if (partes.length < 3 || partes[0] !== PREFIXO) {
     return { ok: false, erro: 'O código não parece uma ficha do OVA 39. Ele começa com OVA39-.' }
   }
-  const [, corpo, hash] = partes
+  const hash = partes[partes.length - 1]
+  // O corpo pode conter hífens (fichas antigas); o hash é sempre o último trecho.
+  const corpo = partes.slice(1, -1).join('-')
+  if (!/^[0-9A-F]{4}$/i.test(hash)) {
+    return { ok: false, erro: 'O código está incompleto ou foi alterado (dígito de integridade não confere).' }
+  }
   if (fnv1a(corpo) !== hash.toUpperCase()) {
     return { ok: false, erro: 'O código está incompleto ou foi alterado (dígito de integridade não confere).' }
   }

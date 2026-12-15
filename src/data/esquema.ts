@@ -13,6 +13,7 @@ CREATE TABLE funcionarios (
   nome TEXT NOT NULL,
   cargo TEXT NOT NULL,
   email TEXT NOT NULL,
+  login TEXT NOT NULL UNIQUE,
   setor_id INTEGER NOT NULL REFERENCES setores(id),
   admissao TEXT NOT NULL
 );
@@ -59,7 +60,7 @@ CREATE INDEX idx_aud_data ON auditoria(data_hora);
 `
 
 type Setor = [number, string, string]
-type Funcionario = [number, string, string, string, number, string]
+type Funcionario = [number, string, string, string, string, number, string]
 type Fornecedor = [number, string, string]
 type Produto = [number, string, string, string, number, number, number]
 type Mov = [number, number, number, 'ENTRADA' | 'SAIDA', number, string, string | null]
@@ -74,15 +75,15 @@ const SETORES: Setor[] = [
 ]
 
 const FUNCIONARIOS: Funcionario[] = [
-  [1, 'Ana Lima', 'Almoxarife', 'ana.lima@ifpr.edu.br', 1, '2019-03-11'],
-  [2, 'Rafael Nunes', 'Técnico de TI', 'rafael.nunes@ifpr.edu.br', 2, '2020-02-17'],
-  [3, 'Bianca Reis', 'Técnica de TI', 'bianca.reis@ifpr.edu.br', 2, '2021-08-02'],
-  [4, 'Carlos Mota', 'Assistente administrativo', 'carlos.mota@ifpr.edu.br', 3, '2018-05-21'],
-  [5, 'Daniela Rocha', 'Almoxarife', 'daniela.rocha@ifpr.edu.br', 1, '2022-04-04'],
-  [6, 'Eduardo Pires', 'Professor', 'eduardo.pires@ifpr.edu.br', 4, '2017-09-13'],
-  [7, 'Fernanda Alves', 'Coordenadora', 'fernanda.alves@ifpr.edu.br', 3, '2016-02-01'],
-  [8, 'Gustavo Teixeira', 'Técnico de laboratório', 'gustavo.teixeira@ifpr.edu.br', 4, '2023-03-06'],
-  [9, 'Helena Souza', 'Bibliotecária', 'helena.souza@ifpr.edu.br', 5, '2020-10-19'],
+  [1, 'Ana Lima', 'Almoxarife', 'ana.lima@ifpr.edu.br', 'alima', 1, '2019-03-11'],
+  [2, 'Rafael Nunes', 'Técnico de TI', 'rafael.nunes@ifpr.edu.br', 'rnunes', 2, '2020-02-17'],
+  [3, 'Bianca Reis', 'Técnica de TI', 'bianca.reis@ifpr.edu.br', 'breis', 2, '2021-08-02'],
+  [4, 'Carlos Mota', 'Assistente administrativo', 'carlos.mota@ifpr.edu.br', 'cmota', 3, '2018-05-21'],
+  [5, 'Daniela Rocha', 'Almoxarife', 'daniela.rocha@ifpr.edu.br', 'dani.rocha', 1, '2022-04-04'],
+  [6, 'Eduardo Pires', 'Professor', 'eduardo.pires@ifpr.edu.br', 'epires', 4, '2017-09-13'],
+  [7, 'Fernanda Alves', 'Coordenadora', 'fernanda.alves@ifpr.edu.br', 'f.alves', 3, '2016-02-01'],
+  [8, 'Gustavo Teixeira', 'Técnico de laboratório', 'gustavo.teixeira@ifpr.edu.br', 'gteixeira', 4, '2023-03-06'],
+  [9, 'Helena Souza', 'Bibliotecária', 'helena.souza@ifpr.edu.br', 'hsouza', 5, '2020-10-19'],
 ]
 
 const FORNECEDORES: Fornecedor[] = [
@@ -223,6 +224,7 @@ export const TABELAS: TabelaMeta[] = [
       { nome: 'nome', tipo: 'TEXT' },
       { nome: 'cargo', tipo: 'TEXT' },
       { nome: 'email', tipo: 'TEXT' },
+      { nome: 'login', tipo: 'TEXT' },
       { nome: 'setor_id', tipo: 'INTEGER', chave: 'FK' },
       { nome: 'admissao', tipo: 'TEXT' },
     ],

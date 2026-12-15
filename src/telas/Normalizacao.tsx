@@ -311,7 +311,7 @@ export function Normalizacao({
         </div>
       </Card>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="space-y-4">
           <Card className="overflow-hidden">
             <CardHeader right={<span className="font-mono text-[10px] text-slate-500">{dataset.origem}</span>}>

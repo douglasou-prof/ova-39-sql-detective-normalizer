@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { basicSetup } from 'codemirror'
 import { EditorView, keymap, placeholder } from '@codemirror/view'
-import { EditorState } from '@codemirror/state'
+import { EditorState, Prec } from '@codemirror/state'
 import { sql, SQLite } from '@codemirror/lang-sql'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { TABELAS } from '../data/esquema'
@@ -38,15 +38,19 @@ export function SqlEditor({
           oneDark,
           sql({ dialect: SQLite, schema: esquemaCompletacao, upperCaseKeywords: true }),
           placeholder('-- Escreva sua consulta aqui. Ctrl+Enter executa.'),
-          keymap.of([
-            {
-              key: 'Mod-Enter',
-              run: () => {
-                executarRef.current()
-                return true
+          // Prec.highest garante que o atalho vença o Mod-Enter padrão do
+          // basicSetup, que insere uma linha em branco.
+          Prec.highest(
+            keymap.of([
+              {
+                key: 'Mod-Enter',
+                run: () => {
+                  executarRef.current()
+                  return true
+                },
               },
-            },
-          ]),
+            ]),
+          ),
           EditorView.updateListener.of((atualizacao) => {
             if (atualizacao.docChanged) aoMudarRef.current(atualizacao.state.doc.toString())
           }),

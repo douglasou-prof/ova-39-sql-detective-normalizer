@@ -46,7 +46,7 @@ O percurso tem três atos:
 |---|------|-----------|-------------|
 | 1 | A prateleira vazia | Projeção, filtro, ordenação | 1/5 |
 | 2 | Plantão noturno | Filtro por período (datas ISO em texto) | 1/5 |
-| 3 | O rastro das 22h | JOIN triplo, DISTINCT, filtro temporal | 3/5 |
+| 3 | O rastro das 22h | JOIN pelo login da auditoria, DISTINCT, filtro temporal | 3/5 |
 | 4 | Quem tirou o quê | Agregação, GROUP BY | 2/5 |
 | 5 | Categorias em alerta | HAVING | 3/5 |
 | 6 | Top 5 do consumo | SUM, ordenação, LIMIT | 2/5 |
@@ -118,10 +118,13 @@ objetivos, créditos e licença.
 - Apenas consultas de leitura (`SELECT`/`WITH`) são executadas; `INSERT`, `UPDATE`, `DELETE`,
   `DROP`, `ALTER`, `ATTACH`, `PRAGMA` e afins são bloqueados antes de chegar ao SQLite.
 - O gabarito é comparado por multiconjunto de linhas, com tolerância à ordem das colunas e à
-  formatação numérica; casos marcados como "ordenados" também exigem o `ORDER BY` correto.
+  formatação numérica; casos marcados como "ordenados" também exigem o `ORDER BY` correto —
+  empates podem vir em qualquer ordem, porque o SQL não define uma.
 - Regras de forma recusam `SELECT *` quando o enunciado pede colunas específicas, JOINs a menos
   do que o esperado, falta de `GROUP BY`/`HAVING` e `LIMIT` diferente do pedido.
 - O banco é remontado a cada carregamento: nada que o estudante faça altera os dados originais.
+- Cada funcionário tem um `login`; a auditoria registra o login de quem alterou, e é esse vínculo
+  (e não o dono da movimentação) que o caso 3 ensina a usar.
 
 ## Tecnologias utilizadas
 
@@ -156,8 +159,10 @@ npm run preview
 ### Testes
 
 ```bash
-npm test          # gabaritos, validador e normalização (Vitest)
-python3 tests/e2e.py   # teste de fumaça no navegador (Playwright, requer o preview rodando)
+npm test               # 51 testes de gabaritos, validador, normalização e gamificação (Vitest)
+npm run build && npx vite preview --port 4173
+python3 tests/e2e.py   # 65 verificações no navegador: os 8 casos, dicas, normalização,
+                       # ranking, professor, mobile, PWA e modo offline (Playwright)
 ```
 
 ## Publicação

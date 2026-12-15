@@ -101,7 +101,7 @@ export function Professor({ navegar }: { navegar: (r: string) => void }) {
         </div>
       </Card>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+      <div className="grid gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Card>
           <CardHeader>
             <GraduationCap size={13} className="text-brass-400" aria-hidden="true" /> Códigos da turma
@@ -232,7 +232,7 @@ export function Professor({ navegar }: { navegar: (r: string) => void }) {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+      <div className="grid gap-4 [&>*]:min-w-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>Roteiro de 100 minutos</CardHeader>
           <div className="overflow-x-auto">

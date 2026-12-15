@@ -12,6 +12,28 @@ export type Veredito = {
   linhasEncontradas?: number
 }
 
+export type ChaveOrdem = {
+  /** Índice da coluna do gabarito usada no primeiro termo do ORDER BY. */
+  indice: number
+  descendente: boolean
+}
+
+/**
+ * Lê o primeiro termo do ORDER BY do gabarito e descobre a que coluna do
+ * resultado ele corresponde. Serve para aceitar ordens diferentes apenas
+ * dentro de grupos empatados (o SQL não define a ordem dos empates).
+ */
+export function chaveDeOrdenacao(caso: Caso, ref: Resultado): ChaveOrdem | undefined {
+  const clausula = caso.gabarito.match(/order\s+by\s+([\s\S]+?)(?:\blimit\b|;|$)/i)
+  if (!clausula) return undefined
+  const termo = clausula[1].split(',')[0].trim()
+  const descendente = /\bdesc\b/i.test(termo)
+  const expressao = termo.replace(/\b(asc|desc)\b/gi, '').trim()
+  const nome = (expressao.split('.').pop() ?? expressao).replace(/["'`]/g, '')
+  const indice = ref.colunas.findIndex((c) => c.toLowerCase() === nome.toLowerCase())
+  return indice >= 0 ? { indice, descendente } : undefined
+}
+
 function normalizarValor(valor: unknown): string {
   if (valor === null || valor === undefined) return '∅'
   if (typeof valor === 'number') return Number(valor).toFixed(2)
@@ -56,10 +78,31 @@ function linhasComoTexto(linhas: (string | number | null)[][], mapa: number[]): 
   return linhas.map((linha) => mapa.map((j) => normalizarValor(linha[j])).join(' | '))
 }
 
+/** A sequência está na direção pedida? Empates são permitidos. */
+function estaNaOrdem(valores: string[], descendente: boolean): boolean {
+  for (let i = 1; i < valores.length; i += 1) {
+    const anterior = valores[i - 1]
+    const atual = valores[i]
+    const numeroAnterior = Number(anterior)
+    const numeroAtual = Number(atual)
+    const comparacao =
+      Number.isNaN(numeroAnterior) || Number.isNaN(numeroAtual)
+        ? anterior < atual
+          ? -1
+          : anterior > atual
+            ? 1
+            : 0
+        : numeroAnterior - numeroAtual
+    if (descendente ? comparacao < 0 : comparacao > 0) return false
+  }
+  return true
+}
+
 export function compararResultados(
   ref: Resultado,
   resp: Resultado,
   ordenado: boolean,
+  ordem?: ChaveOrdem,
 ): { ok: boolean; motivo?: string } {
   if (resp.colunas.length === 0) {
     return { ok: false, motivo: 'A consulta não retornou colunas. Verifique se ela é um SELECT.' }
@@ -97,14 +140,24 @@ export function compararResultados(
 
   if (ordenado) {
     const igual = refLinhas.length === respLinhas.length && refLinhas.every((l, i) => l === respLinhas[i])
-    if (!igual) {
-      return {
-        ok: false,
-        motivo:
-          'Os valores aparecem, mas a ordem não é a esperada. Revise o ORDER BY (coluna e direção).',
+    if (igual) return { ok: true }
+
+    // Empates não têm ordem definida pelo SQL: se o conjunto é o mesmo e a
+    // sequência da resposta respeita a coluna de ordenação, a resposta vale.
+    if (ordem) {
+      const conjuntoIgual =
+        [...refLinhas].sort().join('§') === [...respLinhas].sort().join('§')
+      const colunaResposta = mapa[ordem.indice]
+      if (conjuntoIgual && colunaResposta !== undefined) {
+        const sequencia = resp.linhas.map((linha) => normalizarValor(linha[colunaResposta]))
+        if (estaNaOrdem(sequencia, ordem.descendente)) return { ok: true }
       }
     }
-    return { ok: true }
+
+    return {
+      ok: false,
+      motivo: 'Os valores aparecem, mas a ordem não é a esperada. Revise o ORDER BY (coluna e direção).',
+    }
   }
 
   const a = [...refLinhas].sort()
@@ -164,7 +217,7 @@ export function avaliar(sql: string, caso: Caso, ref: Resultado, resp: Resultado
   if (problemas.length) {
     return { ok: false, problemas }
   }
-  const comparacao = compararResultados(ref, resp, caso.ordenado)
+  const comparacao = compararResultados(ref, resp, caso.ordenado, chaveDeOrdenacao(caso, ref))
   return {
     ok: comparacao.ok,
     problemas: [],

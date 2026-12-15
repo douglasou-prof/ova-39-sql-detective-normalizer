@@ -37,7 +37,7 @@ export const CASOS: Caso[] = [
     narrativa:
       'Primeiro dia no almoxarifado. O setor de compras quer revisar os periféricos mais caros antes de fechar o orçamento do semestre.',
     pergunta:
-      'Quais periféricos custam mais de R$ 100, do mais caro para o mais barato?',
+      'Quais periféricos custam mais de R$ 100? Mostre nome, código e preço, do mais caro para o mais barato.',
     tabelas: ['produtos'],
     dificuldade: 1,
     conceitos: ['Projeção', 'Filtro', 'Ordenação'],
@@ -67,7 +67,7 @@ ORDER BY preco_unitario DESC;`,
     narrativa:
       'O porteiro registrou movimento no almoxarifado fora do horário. Antes de acusar alguém, você precisa da lista exata do que aconteceu naquela noite.',
     pergunta:
-      'Que movimentações ocorreram em 12/05 entre 22h e 23h59, em ordem cronológica?',
+      'Que movimentações ocorreram em 12/05 entre 22h e 23h59? Liste id, produto, funcionário e data/hora, em ordem cronológica.',
     tabelas: ['movimentacoes'],
     dificuldade: 1,
     conceitos: ['Filtro por período', 'Datas em texto ISO'],
@@ -95,32 +95,33 @@ ORDER BY data_hora;`,
     titulo: 'O rastro das 22h',
     narrativa:
       'A auditoria do banco guarda cada alteração feita direto nas tabelas. Três registros do almoxarifado mudaram depois que o expediente acabou — e você quer o nome de quem estava por trás.',
-    pergunta: 'Quem alterou registros do almoxarifado depois das 22h de 12/05?',
+    pergunta:
+      'Quem alterou registros do almoxarifado depois das 22h de 12/05? Mostre o nome de quem alterou, o id da movimentação e o horário.',
     tabelas: ['auditoria', 'movimentacoes', 'funcionarios'],
     dificuldade: 3,
     conceitos: ['JOIN triplo', 'DISTINCT', 'Filtro temporal'],
-    gabarito: `SELECT DISTINCT f.nome, a.usuario_bd, a.data_hora
+    gabarito: `SELECT DISTINCT f.nome, m.id AS movimentacao, a.data_hora
 FROM auditoria AS a
 JOIN movimentacoes AS m ON m.id = a.movimentacao_id
-JOIN funcionarios AS f ON f.id = m.funcionario_id
+JOIN funcionarios AS f ON f.login = a.usuario_bd
 WHERE a.data_hora > '2026-05-12T22:00:00' AND a.acao = 'UPDATE'
 ORDER BY a.data_hora`,
     ordenado: true,
     regras: { joinsMinimos: 2, proibidoAsterisco: true },
     dicas: [
-      'Você precisa de duas informações que moram em tabelas diferentes: quem fez a alteração e quem é essa pessoa no cadastro.',
-      'Ligue auditoria a movimentacoes pelo movimentacao_id e depois movimentacoes a funcionarios pelo funcionario_id.',
+      'A auditoria guarda o login de quem alterou; o cadastro de funcionários traduz esse login em nome.',
+      'Ligue auditoria a movimentacoes pelo movimentacao_id e auditoria a funcionarios pelo login.',
       "Filtre a.data_hora com > '2026-05-12T22:00:00' e use DISTINCT para não repetir nomes quando houver mais de uma alteração.",
     ],
-    solucaoComentada: `SELECT DISTINCT f.nome, a.usuario_bd, a.data_hora
+    solucaoComentada: `SELECT DISTINCT f.nome, m.id AS movimentacao, a.data_hora
 FROM auditoria AS a
 JOIN movimentacoes AS m ON m.id = a.movimentacao_id
-JOIN funcionarios  AS f ON f.id = m.funcionario_id
+JOIN funcionarios  AS f ON f.login = a.usuario_bd
 WHERE a.data_hora > '2026-05-12T22:00:00'
   AND a.acao = 'UPDATE'
 ORDER BY a.data_hora;`,
     explicacao:
-      'O JOIN aproxima tabelas por uma chave comum. Sem ele, os dados ficam ilhados: a auditoria sabe qual movimentação mudou, mas só o cadastro sabe de quem é aquela movimentação.',
+      'O JOIN aproxima tabelas por uma chave comum. A auditoria guarda o login do autor da alteração e o id da movimentação; só o cadastro sabe o nome do dono do login e só a movimentação diz qual registro foi mexido. Repare que quem altera nem sempre é quem registrou: é isso que o cruzamento revela.',
   },
   {
     id: 'quem-tirou',
@@ -128,7 +129,7 @@ ORDER BY a.data_hora;`,
     titulo: 'Quem tirou o quê',
     narrativa:
       'A coordenação quer entender o perfil de consumo do campus. A pergunta é simples, mas exige contar registros por pessoa.',
-    pergunta: 'Quantas saídas cada funcionário registrou?',
+    pergunta: 'Quantas saídas cada funcionário registrou? Mostre o nome e o total, do maior para o menor.',
     tabelas: ['movimentacoes', 'funcionarios'],
     dificuldade: 2,
     conceitos: ['Agregação', 'GROUP BY'],
@@ -136,8 +137,8 @@ ORDER BY a.data_hora;`,
 FROM movimentacoes AS m
 JOIN funcionarios AS f ON f.id = m.funcionario_id
 WHERE m.tipo = 'SAIDA'
-GROUP BY f.nome
-ORDER BY total DESC`,
+GROUP BY f.id, f.nome
+ORDER BY total DESC, f.nome`,
     ordenado: true,
     regras: { joinsMinimos: 1, proibidoAsterisco: true, exigirGroupBy: true },
     dicas: [
@@ -149,8 +150,8 @@ ORDER BY total DESC`,
 FROM movimentacoes AS m
 JOIN funcionarios AS f ON f.id = m.funcionario_id
 WHERE m.tipo = 'SAIDA'
-GROUP BY f.nome
-ORDER BY total DESC;`,
+GROUP BY f.id, f.nome
+ORDER BY total DESC, f.nome;`,
     explicacao:
       'GROUP BY transforma muitas linhas em um grupo por funcionário; as funções de agregação (COUNT, SUM, AVG) calculam um valor para cada grupo.',
   },
@@ -160,7 +161,7 @@ ORDER BY total DESC;`,
     titulo: 'Categorias em alerta',
     narrativa:
       'Algumas categorias saem do estoque rápido demais. O setor de compras quer saber quais merecem um pedido urgente.',
-    pergunta: 'Quais categorias tiveram três ou mais saídas?',
+    pergunta: 'Quais categorias tiveram três ou mais registros de saída? Mostre a categoria e a quantidade de saídas.',
     tabelas: ['movimentacoes', 'produtos'],
     dificuldade: 3,
     conceitos: ['Agregação', 'HAVING'],
@@ -194,7 +195,7 @@ ORDER BY saidas DESC;`,
     titulo: 'Top 5 do consumo',
     narrativa:
       'O relatório mensal precisa destacar os produtos que mais saíram. A diretoria só olha os cinco primeiros.',
-    pergunta: 'Quais cinco produtos saíram em maior quantidade?',
+    pergunta: 'Quais cinco produtos saíram em maior quantidade? Mostre o nome e o total de unidades.',
     tabelas: ['movimentacoes', 'produtos'],
     dificuldade: 3,
     conceitos: ['SUM', 'Ordenação', 'LIMIT'],
@@ -228,7 +229,8 @@ LIMIT 5;`,
     titulo: 'Conferência de estoque',
     narrativa:
       'O inventário físico não bate com o sistema. Antes de sair contando prateleira por prateleira, você calcula o saldo de cada produto a partir das movimentações.',
-    pergunta: 'Quais produtos estão abaixo do estoque mínimo?',
+    pergunta:
+      'Quais produtos estão abaixo do estoque mínimo? Mostre o nome, o estoque mínimo e o saldo calculado pelas movimentações.',
     tabelas: ['produtos', 'movimentacoes'],
     dificuldade: 4,
     conceitos: ['Agregação condicional', 'Saldo', 'HAVING'],
@@ -237,7 +239,7 @@ LIMIT 5;`,
 FROM produtos AS p
 JOIN movimentacoes AS m ON m.produto_id = p.id
 GROUP BY p.id, p.nome, p.estoque_minimo
-HAVING saldo < p.estoque_minimo
+HAVING SUM(CASE WHEN m.tipo = 'ENTRADA' THEN m.quantidade ELSE -m.quantidade END) < p.estoque_minimo
 ORDER BY saldo ASC`,
     ordenado: true,
     regras: { joinsMinimos: 1, proibidoAsterisco: true, exigirGroupBy: true, exigirHaving: true },
@@ -251,7 +253,7 @@ ORDER BY saldo ASC`,
 FROM produtos AS p
 JOIN movimentacoes AS m ON m.produto_id = p.id
 GROUP BY p.id, p.nome, p.estoque_minimo
-HAVING saldo < p.estoque_minimo
+HAVING SUM(CASE WHEN m.tipo = 'ENTRADA' THEN m.quantidade ELSE -m.quantidade END) < p.estoque_minimo
 ORDER BY saldo ASC;`,
     explicacao:
       'O CASE dentro do SUM transforma cada linha em um valor positivo ou negativo. É a forma mais direta de calcular saldo em uma única consulta.',
@@ -263,7 +265,7 @@ ORDER BY saldo ASC;`,
     narrativa:
       'Hora de fechar o caso. A direção quer saber quanto cada setor consumiu em maio e quais passaram de R$ 500 em saídas.',
     pergunta:
-      'Qual o valor total de saídas por setor em maio, acima de R$ 500?',
+      'Qual o valor total de saídas por setor em maio, acima de R$ 500? Mostre o setor e o total.',
     tabelas: ['movimentacoes', 'funcionarios', 'setores', 'produtos'],
     dificuldade: 5,
     conceitos: ['JOIN quádruplo', 'Cálculo', 'HAVING'],

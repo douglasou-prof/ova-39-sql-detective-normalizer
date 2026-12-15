@@ -119,7 +119,7 @@ export function Ranking({
         </p>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.1fr]">
+      <div className="grid gap-4 [&>*]:min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <Card>
           <CardHeader right={<span className="text-[10px] text-slate-500">ficha OVA39</span>}>
             <UserRound size={13} className="text-brass-400" aria-hidden="true" /> Seu resultado

@@ -32,15 +32,64 @@ describe('validação dos casos', () => {
 
   it('aceita subconsulta equivalente no caso das 22h', () => {
     const c = caso('rastro-das-22h')
-    const alternativa = `SELECT f.nome, a.usuario_bd, a.data_hora
+    const alternativa = `SELECT DISTINCT f.nome, m.id, a.data_hora
 FROM auditoria a
 JOIN movimentacoes m ON m.id = a.movimentacao_id
-JOIN funcionarios f ON f.id = m.funcionario_id
+JOIN funcionarios f ON f.login = a.usuario_bd
 WHERE a.acao = 'UPDATE'
   AND a.movimentacao_id IN (SELECT id FROM movimentacoes WHERE data_hora > '2026-05-12T22:00:00')
 ORDER BY a.data_hora`
     const ref = consultar(c.gabarito)
     expect(avaliar(alternativa, c, ref, consultar(alternativa)).ok).toBe(true)
+  })
+
+  it('o caso das 22h aponta quem alterou pelo login da auditoria', () => {
+    const c = caso('rastro-das-22h')
+    const { linhas } = consultar(c.gabarito)
+    expect(linhas.map((l) => l[0])).toEqual(['Rafael Nunes', 'Rafael Nunes', 'Bianca Reis'])
+    expect(linhas.map((l) => l[1])).toEqual([40, 41, 42])
+  })
+
+  it('distingue quem alterou (login) de quem registrou a movimentação', () => {
+    const base = `SELECT DISTINCT f.nome, m.id, a.data_hora
+FROM auditoria a
+JOIN movimentacoes m ON m.id = a.movimentacao_id
+JOIN funcionarios f ON %JOIN%
+WHERE a.data_hora > '2026-05-12T00:00:00'
+ORDER BY a.data_hora`
+    const porLogin = consultar(base.replace('%JOIN%', 'f.login = a.usuario_bd'))
+    const porDono = consultar(base.replace('%JOIN%', 'f.id = m.funcionario_id'))
+    // Nas linhas 7 e 9 o autor da alteração não é o dono da movimentação.
+    expect(compararResultados(porLogin, porDono, true).ok).toBe(false)
+    expect(porLogin.linhas.map((l) => l[0])).toContain('Carlos Mota')
+    expect(porDono.linhas.map((l) => l[0])).toContain('Eduardo Pires')
+  })
+
+  it('aceita outra ordem apenas dentro de empates', () => {
+    const c = caso('quem-tirou')
+    const ref = consultar(c.gabarito)
+    const semDesempate = `SELECT f.nome, COUNT(*) AS total
+FROM movimentacoes m JOIN funcionarios f ON f.id = m.funcionario_id
+WHERE m.tipo = 'SAIDA'
+GROUP BY f.id, f.nome
+ORDER BY total DESC`
+    expect(avaliar(semDesempate, c, ref, consultar(semDesempate)).ok).toBe(true)
+
+    const desempateInvertido = `${semDesempate}, f.nome DESC`
+    expect(avaliar(desempateInvertido, c, ref, consultar(desempateInvertido)).ok).toBe(true)
+  })
+
+  it('recusa a ordem invertida', () => {
+    const c = caso('quem-tirou')
+    const ref = consultar(c.gabarito)
+    const crescente = `SELECT f.nome, COUNT(*) AS total
+FROM movimentacoes m JOIN funcionarios f ON f.id = m.funcionario_id
+WHERE m.tipo = 'SAIDA'
+GROUP BY f.id, f.nome
+ORDER BY total ASC`
+    const veredito = avaliar(crescente, c, ref, consultar(crescente))
+    expect(veredito.ok).toBe(false)
+    expect(veredito.motivo).toContain('ordem')
   })
 
   it('aceita colunas em outra ordem', () => {
